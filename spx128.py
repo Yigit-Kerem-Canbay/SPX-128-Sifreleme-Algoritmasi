@@ -116,41 +116,50 @@ def spx128_decrypt_block(block16: bytes, key8: bytes) -> bytes:
 # -------------- Terminal arayüzü ----------------------
 
 def main():
-    print("=== SPX-128 Metin Şifreleme Aracı ===\n")
-
-    text = input("Şifrelenecek metni gir (en fazla 16 karakter dikkate alınır): ")
-
-    # Metni baytlara çevir
-    pt_bytes = text.encode("utf-8")
-
-    # 16 byte'lık blok oluştur: uzun ise kes, kısa ise 0x00 ile doldur
-    block = pt_bytes[:16].ljust(16, b"\x00")
+    print("=== SPX-128 Metin Şifreleme/Deşifreleme Aracı ===\n")
 
     # Sabit bir 64 bit anahtar (değiştirebilirsin ama ekrana yazmıyoruz)
     key = b"\x01\x23\x45\x67\x89\xab\xcd\xef"
 
-    # Şifreleme
-    ct = spx128_encrypt_block(block, key)
+    while True:
+        print("\nSeçenekler:")
+        print("1 - Şifreleme")
+        print("2 - Deşifreleme")
+        print("3 - Çıkış")
+        choice = input("Seçiminiz (1/2/3): ").strip()
 
-    # İçeride kontrol için deşifre edelim (kullanıcıya detay vermeden)
-    recovered = spx128_decrypt_block(ct, key)
+        if choice == "1":
+            # Şifreleme
+            text = input("Şifrelenecek metni gir (en fazla 16 karakter dikkate alınır): ")
+            pt_bytes = text.encode("utf-8")
+            block = pt_bytes[:16].ljust(16, b"\x00")
+            ct = spx128_encrypt_block(block, key)
+            print("\n--- ŞİFRELEME SONUCU ---")
+            print("Girilen düz metin  : ", text)
+            print("Kullanılan blok    : ", block.rstrip(b'\x00').decode("utf-8", errors="replace"))
+            print("Şifrelenmiş çıktı  : ", ct.hex())
 
-    print("\n--- SONUÇ ---")
-    print("Girilen düz metin  : ", text)
-    print("Kullanılan blok    : ", block.rstrip(b'\x00').decode("utf-8", errors="replace"))
-    print("Şifrelenmiş çıktı  : ", ct.hex())
+        elif choice == "2":
+            # Deşifreleme
+            hex_input = input("Şifrelenmiş metni hex formatında gir (örneğin: 0123456789abcdef...): ").strip()
+            try:
+                ct = bytes.fromhex(hex_input)
+                if len(ct) != 16:
+                    print("Hata: Şifrelenmiş metin tam olarak 16 byte (32 hex karakter) olmalıdır.")
+                    continue
+                recovered = spx128_decrypt_block(ct, key)
+                recovered_text = recovered.rstrip(b"\x00").decode("utf-8", errors="replace")
+                print("\n--- DEŞİFRELEME SONUCU ---")
+                print("Şifrelenmiş girdi : ", ct.hex())
+                print("Çözülmüş metin    : ", recovered_text)
+            except ValueError:
+                print("Hata: Geçersiz hex formatı. Lütfen doğru hex string girin.")
 
-    # İç kontrol: şifrelemenin tersinin doğru çalıştığını test edelim
-    try:
-        recovered_text = recovered.rstrip(b"\x00").decode("utf-8", errors="replace")
-        if recovered_text == text[:16]:
-            print("Durum              : Şifreleme ve çözme testi başarıyla geçti.")
+        elif choice == "3":
+            print("Çıkış yapılıyor...")
+            break
         else:
-            print("Durum              : İç doğrulama testi başarısız (blok uyumsuzluğu).")
-    except Exception:
-        print("Durum              : İç doğrulamada hata oluştu.")
-
-    print("\nNot: Şifreli çıktı, yukarıda hex formatında gösterilmiştir.")
+            print("Geçersiz seçim. Lütfen 1, 2 veya 3 girin.")
 
 if __name__ == "__main__":
     main()
